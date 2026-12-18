@@ -54,8 +54,6 @@ export default function Video() {
   const [tersimpan, setTersimpan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
-  /** Ada job terhenti di disk yang bisa diteruskan. */
-  const [bisaLanjut, setBisaLanjut] = useState(false);
 
   const jobIdRef = useRef<string | null>(null);
   const handles = useRef<PluginListenerHandle[]>([]);
@@ -102,12 +100,10 @@ export default function Video() {
         // Kalau masih bisa dilanjutkan, jangan buang pekerjaan: tampilkan
         // layar "terhenti" dengan tombol Lanjutkan.
         if (e.bisaLanjut) {
-          setBisaLanjut(true);
           setTahap("terhenti");
           setError(null);
           return;
         }
-        setBisaLanjut(false);
         setTahap(klip ? "atur" : "pilih");
         setError(
           e.code === "E_CANCELLED"
@@ -141,7 +137,6 @@ export default function Video() {
           await pasang();
         } else if (s.bisaLanjut) {
           // Job terhenti (mis. aplikasi ditutup paksa): tawarkan lanjutkan.
-          setBisaLanjut(true);
           setTahap("terhenti");
         }
       } catch {
@@ -194,7 +189,6 @@ export default function Video() {
     setPersen(0);
     setFrame(0);
     setTotalFrame(0);
-    setBisaLanjut(false);
     await pasang();
     try {
       const { jobId } = await Enhancer.prosesVideo({
@@ -233,7 +227,6 @@ export default function Video() {
     try {
       const r = await Enhancer.lanjutkanVideo();
       jobIdRef.current = r.jobId;
-      setBisaLanjut(false);
       setPersen(r.percent ?? 0);
       setFrame(r.frame ?? 0);
       setTotalFrame(r.totalFrame ?? 0);
@@ -334,7 +327,6 @@ export default function Video() {
         <section className="flex flex-col gap-3">
           {tahap === "selesai" && sumberVideo ? (
             <div className="overflow-hidden rounded-lg border border-border bg-black">
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
               <video
                 src={sumberVideo}
                 controls

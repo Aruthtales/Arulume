@@ -7,17 +7,17 @@
  * offline, privat, dan hasil hanya masuk galeri kalau kamu menekan Simpan.
  * Tanpa akun, tanpa izin tambahan, tanpa jaringan.
  */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Mascot } from "@/components/mascot";
 import { IconCheck, IconLock, IconSparkle } from "@/components/icons";
-import { bacaOnboarding, simpanOnboarding } from "@/lib/settings";
+import { simpanOnboarding, useOnboarding } from "@/lib/settings";
 
 const POIN = [
   {
     ikon: IconLock,
     judul: "Tidak pernah diunggah",
-    isi: "Foto diproses di HP ini. Aplikasi bahkan tidak punya izin internet.",
+    isi: "Foto diproses di HP ini, tanpa diunggah ke mana pun.",
   },
   {
     ikon: IconSparkle,
@@ -33,20 +33,19 @@ const POIN = [
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const [siap, setSiap] = useState(false);
+  const sudahPernah = useOnboarding();
 
   useEffect(() => {
     // Sudah pernah melihat? Jangan tahan di sini.
-    if (bacaOnboarding()) router.replace("/");
-    else setSiap(true);
-  }, [router]);
+    if (sudahPernah) router.replace("/");
+  }, [router, sudahPernah]);
 
   function mulai() {
     simpanOnboarding();
     router.replace("/");
   }
 
-  if (!siap) return <main className="min-h-dvh bg-bg" />;
+  if (sudahPernah) return <main className="min-h-dvh bg-bg" />;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5">

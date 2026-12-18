@@ -143,7 +143,7 @@ buktikan pipeline di klip pendek (2.1), baru layanan dan layar (2.2), terakhir m
 - [ ] Estimasi sisa waktu proses video (FR-25)
 - [ ] Tombol batal/buang pekerjaan yang menghapus segmen sementara (FR-25) — sekarang Jeda menyimpan segmen untuk dilanjutkan, belum ada cara membuangnya dari UI
 - [ ] Pemantauan termal API 29+ (jeda otomatis, `E_THERMAL_ABORT` bila perlu) + peringatan baterai < 30 % (FR-24) — `E_THERMAL_ABORT` baru konstanta error, pemantauannya belum terpasang
-- [ ] Cek ruang kosong sebelum mulai (perkiraan ukuran keluaran + margin) (FR-26)
+- [x] Cek ruang kosong sebelum mulai (perkiraan ukuran keluaran + margin) (FR-26) — `RuangSimpan` (18 Des 2026): foto, video, dan simpan ke galeri gagal di awal dengan `E_STORAGE_FULL` bila ruang tidak cukup; bukti perangkat masuk uji mutu Fase 1
 - [x] Simpan ke `Movies/Arulume` lewat MediaStore (FR-26) — `VideoSaver`, manual dari layar hasil
 - [x] Layar pilih video + pengaturan target 720p/1080p dan bitrate otomatis (FR-21) — `/video`
 - [ ] Pilihan codec HEVC dan batas durasi 60 detik (FR-21) — sekarang H.264 saja, tanpa batas durasi

@@ -3,8 +3,8 @@
 /**
  * Layar Editor — Docs/design.md bagian 7.2.
  *
- * Fase 1 sengaja hanya menawarkan satu pilihan yang sudah terbukti di perangkat
- * (2×, mesin CPU, tile 256). Preset lain menunggu hasil optimasi benchmark §5:
+ * Mesin mengikuti Pengaturan (bawaan CPU, yang terbukti tercepat di perangkat
+ * uji; GPU bisa dipilih di sana). Preset lain menunggu hasil optimasi benchmark §5:
  * di Redmi Note 8, 1024² sudah butuh 33 detik dan 4× empat kali lipat lebih berat.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { Mascot, MASCOT_ROLE } from "@/components/mascot";
 import { IconArrowLeft } from "@/components/icons";
 import { Enhancer, isNative } from "@/plugins/enhancer";
 import { pesanError, useJobStore } from "@/lib/job-store";
-import { bacaFormat, bacaSkalaBawaan, type Format } from "@/lib/settings";
+import { useFormat, useMesin, useSkalaBawaan } from "@/lib/settings";
 
 const STAGE_LABEL: Record<string, string> = {
   decoding: "Membaca foto",
@@ -32,15 +32,14 @@ export default function Editor() {
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [skala, setSkala] = useState<2 | 4>(2);
-  const [format, setFormat] = useState<Format>("jpeg");
-
-  // Skala bawaan dari Pengaturan (PRD FR-09); dibaca setelah mount supaya
-  // ekspor statis tidak menyentuh localStorage di server.
-  useEffect(() => {
-    setSkala(bacaSkalaBawaan());
-    setFormat(bacaFormat());
-  }, []);
+  // Pilihan awal mengikuti Pengaturan (PRD FR-09); pilihan di layar ini
+  // hanya berlaku untuk foto ini dan tidak mengubah pengaturan bawaan.
+  const skalaBawaan = useSkalaBawaan();
+  const formatBawaan = useFormat();
+  const mesin = useMesin();
+  const [skalaPilihan, setSkala] = useState<2 | 4 | null>(null);
+  const skala = skalaPilihan ?? skalaBawaan;
+  const format = formatBawaan;
 
   const jobIdRef = useRef<string | null>(null);
   const handles = useRef<PluginListenerHandle[]>([]);
@@ -146,7 +145,7 @@ export default function Editor() {
         model: "",
         scale: skala,
         tileSize: 0,
-        useGpu: false,
+        useGpu: mesin === "gpu",
         keepExif: true,
         output: { format, quality: 95, target: "gallery" },
         maxOutputLongSide: 2048,

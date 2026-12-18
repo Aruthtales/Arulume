@@ -46,6 +46,7 @@ export function CompareView({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [mode, setMode] = useState<Mode>("banding");
+  const [menyentuh, setMenyentuh] = useState(false);
 
   const clampPan = useCallback((p: { x: number; y: number }, z: number) => {
     const box = boxRef.current;
@@ -66,6 +67,7 @@ export function CompareView({
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     boxRef.current?.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setMenyentuh(true);
     last.current = { x: e.clientX, y: e.clientY };
 
     if (pointers.current.size === 2) {
@@ -128,7 +130,10 @@ export function CompareView({
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
-    if (pointers.current.size === 0) last.current = null;
+    if (pointers.current.size === 0) {
+      last.current = null;
+      setMenyentuh(false);
+    }
   }
 
   function ubahZoom(faktor: number) {
@@ -154,7 +159,7 @@ export function CompareView({
           className="absolute inset-0"
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transition: pointers.current.size === 0 ? "transform 120ms ease-out" : "none",
+            transition: menyentuh ? "none" : "transform 120ms ease-out",
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- berkas cache lokal, bukan aset Next */}

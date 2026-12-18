@@ -26,6 +26,12 @@ function waktu(ms: number): string {
   }
 }
 
+async function ambilRiwayat(): Promise<HistoryEntry[]> {
+  if (!isNative()) return [];
+  const { items } = await Enhancer.listHistory();
+  return items;
+}
+
 export default function Riwayat() {
   const router = useRouter();
   const [items, setItems] = useState<HistoryEntry[] | null>(null);
@@ -36,13 +42,8 @@ export default function Riwayat() {
   const modePilih = pilih.length > 0;
 
   const muat = useCallback(async () => {
-    if (!isNative()) {
-      setItems([]);
-      return;
-    }
     try {
-      const { items } = await Enhancer.listHistory();
-      setItems(items);
+      setItems(await ambilRiwayat());
     } catch {
       setItems([]);
       setNotice("Riwayat tidak bisa dibaca.");
@@ -50,8 +51,22 @@ export default function Riwayat() {
   }, []);
 
   useEffect(() => {
-    muat();
-  }, [muat]);
+    let batal = false;
+    ambilRiwayat().then(
+      (items) => {
+        if (!batal) setItems(items);
+      },
+      () => {
+        if (!batal) {
+          setItems([]);
+          setNotice("Riwayat tidak bisa dibaca.");
+        }
+      },
+    );
+    return () => {
+      batal = true;
+    };
+  }, []);
 
   function mulaiTekan(id: string) {
     batalTekan();

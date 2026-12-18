@@ -839,12 +839,12 @@ Catat untuk setiap foto uji dan setiap kombinasi (GPU/CPU × tile 64/128/200/256
 | TC-03 | Batal di 50% | Tidak ada file di Galeri, kembali ke Editor |
 | TC-04 | Foto #3 (PNG transparan) | Alpha utuh |
 | TC-05 | Foto #4 | Orientasi benar |
-| TC-06 | Foto #7 skala 4x | Dialog batas output, opsi bekerja |
-| TC-07 | Matikan GPU di Pengaturan | Proses via CPU, selesai |
+| TC-06 | Foto #7 skala 4x | Peringatan batas output tampil di Editor, hasil pas 2048 px sisi terpanjang |
+| TC-07 | Mesin CPU dipilih di Pengaturan (bawaan), lalu GPU | Kedua pilihan tersimpan; proses selesai via mesin yang dipilih |
 | TC-08 | Penyimpanan hampir penuh | `E_STORAGE_FULL`, hasil tetap tersedia di cache |
 | TC-09 | Putar layar saat proses | Progres tetap |
 | TC-10 | 20 proses berturut-turut | Tanpa crash, memori stabil |
-| TC-11 | `aapt dump permissions` pada APK final | Tidak ada `INTERNET` |
+| TC-11 | `aapt dump permissions` pada APK final | Hanya izin yang diizinkan: `INTERNET` + `REQUEST_INSTALL_PACKAGES` khusus pembaruan (AGENTS.md #1), foreground service, wake lock, notifikasi, `WRITE_EXTERNAL_STORAGE` maxSdk 28 |
 | TC-12 | Bagikan hasil | Share sheet sistem terbuka dengan file benar |
 
 ## 19. Build, penandatanganan, instalasi, dan update

@@ -206,7 +206,7 @@ class EnhancerPlugin : Plugin() {
     @PluginMethod
     fun bukaHalamanRilis(call: PluginCall) {
         val url = call.getString("url") ?: TAUTAN_RILIS
-        if (!url.startsWith("https://github.com/Zenixu/Arulume/")) {
+        if (!url.startsWith("https://github.com/Aruthtales/Arulume/")) {
             call.reject("Tautan tidak dikenal", "E_ARGS")
             return
         }
@@ -983,6 +983,14 @@ class EnhancerPlugin : Plugin() {
             return
         }
 
+        // TC-08: hasil tetap aman di cache bila galeri tidak muat.
+        if (!RuangSimpan.cukup(context, RuangSimpan.kebutuhanSimpan(file.length()))) {
+            call.reject(
+                "Penyimpanan hampir penuh. Hasil tetap ada di aplikasi.",
+                "E_STORAGE_FULL",
+            )
+            return
+        }
         val quality = (call.getInt("quality") ?: 95).coerceIn(60, 100)
         worker.execute {
             var bmp: Bitmap? = null
@@ -1059,6 +1067,13 @@ class EnhancerPlugin : Plugin() {
         }
         if (!file.path.startsWith(dir) || !file.exists()) {
             call.reject("Hasil sudah tidak ada, coba proses ulang", "E_SAVE_FAILED")
+            return
+        }
+        if (!RuangSimpan.cukup(context, RuangSimpan.kebutuhanSimpan(file.length()))) {
+            call.reject(
+                "Penyimpanan hampir penuh. Hasil tetap ada di aplikasi.",
+                "E_STORAGE_FULL",
+            )
             return
         }
         worker.execute {
@@ -1352,7 +1367,7 @@ class EnhancerPlugin : Plugin() {
         private const val PREFS_PICK = "arulume_pick"
 
         /** Halaman rilis resmi; satu-satunya tujuan tombol "Periksa update". */
-        private const val TAUTAN_RILIS = "https://github.com/Zenixu/Arulume/releases/latest"
+        private const val TAUTAN_RILIS = "https://github.com/Aruthtales/Arulume/releases/latest"
         private const val KEY_PICK = "uri"
 
         /** Request code pemilih foto; dipakai `MainActivity`. */

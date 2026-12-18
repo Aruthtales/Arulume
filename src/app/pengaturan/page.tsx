@@ -13,16 +13,21 @@ import { Mascot, MASCOT_ROLE } from "@/components/mascot";
 import { IconArrowLeft, IconChevronRight } from "@/components/icons";
 import { Enhancer, isNative, type UpdateCheck } from "@/plugins/enhancer";
 import {
-  bacaFormat,
-  bacaSkalaBawaan,
-  bacaTema,
   KETERANGAN_FORMAT,
+  KETERANGAN_MESIN,
   LABEL_FORMAT,
+  LABEL_MESIN,
   LABEL_TEMA,
   simpanFormat,
+  simpanMesin,
   simpanSkalaBawaan,
   terapkanTema,
+  useFormat,
+  useMesin,
+  useSkalaBawaan,
+  useTema,
   type Format,
+  type Mesin,
   type Tema,
 } from "@/lib/settings";
 
@@ -30,7 +35,7 @@ import {
 const VERSI_WEB = "0.1.2";
 
 /** Halaman rilis resmi — dibuka di browser, bukan diunduh di dalam app. */
-const TAUTAN_RILIS = "https://github.com/Zenixu/Arulume/releases/latest";
+const TAUTAN_RILIS = "https://github.com/Aruthtales/Arulume/releases/latest";
 
 function Segmen<T extends string | number>({
   nilai,
@@ -65,9 +70,10 @@ function Segmen<T extends string | number>({
 
 export default function Pengaturan() {
   const router = useRouter();
-  const [tema, setTema] = useState<Tema>("gelap");
-  const [skala, setSkala] = useState<2 | 4>(2);
-  const [format, setFormat] = useState<Format>("jpeg");
+  const tema = useTema();
+  const skala = useSkalaBawaan();
+  const format = useFormat();
+  const mesin = useMesin();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [versi, setVersi] = useState(VERSI_WEB);
@@ -75,12 +81,6 @@ export default function Pengaturan() {
   const [upBusy, setUpBusy] = useState(false);
   const [upPersen, setUpPersen] = useState<number | null>(null);
   const [upPath, setUpPath] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTema(bacaTema());
-    setSkala(bacaSkalaBawaan());
-    setFormat(bacaFormat());
-  }, []);
 
   // Versi dibaca dari paket yang terpasang, supaya angka di layar tidak
   // pernah berbeda dengan APK yang benar-benar dipakai.
@@ -176,18 +176,19 @@ export default function Pengaturan() {
   }
 
   function gantiTema(t: Tema) {
-    setTema(t);
     terapkanTema(t);
   }
 
   function gantiSkala(s: 2 | 4) {
-    setSkala(s);
     simpanSkalaBawaan(s);
   }
 
   function gantiFormat(f: Format) {
-    setFormat(f);
     simpanFormat(f);
+  }
+
+  function gantiMesin(m: Mesin) {
+    simpanMesin(m);
   }
 
   async function hapusCache() {
@@ -273,6 +274,21 @@ export default function Pengaturan() {
             ]}
           />
           <p className="text-caption text-text-2">{KETERANGAN_FORMAT[format]}</p>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h2 className="text-caption uppercase tracking-wide text-text-2">
+            Mesin proses foto
+          </h2>
+          <Segmen<Mesin>
+            nilai={mesin}
+            onPilih={gantiMesin}
+            opsi={[
+              { nilai: "cpu", label: LABEL_MESIN.cpu },
+              { nilai: "gpu", label: LABEL_MESIN.gpu },
+            ]}
+          />
+          <p className="text-caption text-text-2">{KETERANGAN_MESIN[mesin]}</p>
         </section>
 
         <section className="flex flex-col gap-2">

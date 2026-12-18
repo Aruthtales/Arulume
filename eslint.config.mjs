@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Hasil build Capacitor (berkas minified) dan mockup Stitch bukan kode sumber.
+    "android/app/src/main/assets/**",
+    "android/app/build/**",
+    "stitch/**",
+    "stitch_arulume_offline_photo_enhancer/**",
   ]),
 ]);
 

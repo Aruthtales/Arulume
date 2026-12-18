@@ -8,7 +8,7 @@
  * layar menawarkan membuka salinan di galeri. Foto di galeri tidak pernah
  * dihapus dari sini (PRD FR-08).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { IconArrowLeft, IconDownload, IconTrash } from "@/components/icons";
@@ -17,7 +17,6 @@ import { Enhancer, isNative, type HistoryEntry } from "@/plugins/enhancer";
 
 export default function LihatRiwayat() {
   const router = useRouter();
-  const [id, setId] = useState<string | null>(null);
   const [entri, setEntri] = useState<HistoryEntry | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -26,26 +25,32 @@ export default function LihatRiwayat() {
 
   // Dibaca dari location, bukan useSearchParams, supaya halaman ini tetap
   // bisa diekspor statis tanpa perlu Suspense.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("id");
-    setId(q);
-  }, []);
+  const id = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get("id"),
+    () => null,
+  );
 
   useEffect(() => {
     if (!id) return;
-    if (!isNative()) {
-      setGalat("Riwayat hanya tersedia di aplikasi Android.");
-      return;
-    }
+    let batal = false;
     (async () => {
+      if (!isNative()) {
+        if (!batal) setGalat("Riwayat hanya tersedia di aplikasi Android.");
+        return;
+      }
       try {
         const e = await Enhancer.getHistory({ id });
+        if (batal) return;
         setEntri(e);
         setSavedUri(e.savedUri ?? "");
       } catch {
-        setGalat("Entri ini sudah tidak ada di riwayat.");
+        if (!batal) setGalat("Entri ini sudah tidak ada di riwayat.");
       }
     })();
+    return () => {
+      batal = true;
+    };
   }, [id]);
 
   async function simpan() {

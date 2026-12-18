@@ -13,6 +13,7 @@ import { Capacitor } from "@capacitor/core";
 import { IconArrowLeft, IconCheck, IconDownload } from "@/components/icons";
 import { Enhancer, type CompletedEvent } from "@/plugins/enhancer";
 import { pesanError } from "@/lib/job-store";
+import { useMesin } from "@/lib/settings";
 import { ringkasBatch, useBatchStore } from "@/lib/batch-store";
 
 const LABEL_STAGE: Record<string, string> = {
@@ -41,6 +42,7 @@ export default function BatchPage() {
   const tandaiTersimpan = useBatchStore((s) => s.tandaiTersimpan);
   const reset = useBatchStore((s) => s.reset);
 
+  const mesin = useMesin();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -126,6 +128,7 @@ export default function BatchPage() {
         uris: items.map((i) => i.media.uri),
         model: "",
         scale: 2,
+        useGpu: mesin === "gpu",
         output: { format: "jpeg", quality: 95 },
       });
       mulai(id);

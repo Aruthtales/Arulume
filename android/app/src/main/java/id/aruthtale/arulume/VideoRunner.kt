@@ -190,6 +190,20 @@ object VideoRunner {
         val metaSumber = runCatching { VideoProbe.meta(ctx, Uri.parse(p.uri)) }.getOrNull()
 
         try {
+            // FR-26: cek ruang kosong sebelum mulai, berdasarkan perkiraan
+            // ukuran keluaran + segmen sementara. Job lanjutan hanya butuh
+            // sisa pekerjaannya, jadi perkiraan penuh tetap aman dipakai.
+            val kebutuhan = RuangSimpan.kebutuhanVideo(
+                durasiMs = metaSumber?.durasiMs ?: 0,
+                bitrate = p.bitrate,
+                targetSisi = p.targetSisi,
+            )
+            if (!RuangSimpan.cukup(ctx, kebutuhan)) {
+                throw RuangSimpan.Penuh(
+                    "Penyimpanan hampir penuh untuk video ini. " +
+                        "Kosongkan ruang lalu coba lagi.",
+                )
+            }
             val hasil = VideoJob.proses(
                 ctx = ctx,
                 uri = Uri.parse(p.uri),
@@ -292,7 +306,14 @@ object VideoRunner {
                 JSObject()
                     .put("jobId", p.jobId)
                     .put("kind", "video")
-                    .put("code", if (dibatalkan) "E_DIBATALKAN" else "E_VIDEO_ENCODE")
+                    .put(
+                    "code",
+                    when {
+                        dibatalkan -> "E_DIBATALKAN"
+                        RuangSimpan.sebabRuangPenuh(t) -> "E_STORAGE_FULL"
+                        else -> "E_VIDEO_ENCODE"
+                    },
+                )
                     .put("message", t.message ?: "Proses video berhenti")
                     .put("percent", persen)
                     .put("frame", sisa?.frameTerakhir ?: frameKini)

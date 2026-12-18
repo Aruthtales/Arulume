@@ -138,6 +138,16 @@ object JobRunner {
 
     private fun jalankan(ctx: Context, p: Params, batal: AtomicBoolean) {
         val total = p.total
+        // TC-08: gagal di awal dengan pesan jelas bila ruang tidak cukup,
+        // bukan berhenti di tengah dan meninggalkan berkas separuh.
+        if (!RuangSimpan.cukup(ctx, RuangSimpan.kebutuhanFoto(total))) {
+            gagalSatu(
+                ctx, p.jobId, "E_STORAGE_FULL",
+                "Penyimpanan hampir penuh. Kosongkan ruang lalu coba lagi.",
+            )
+            if (jobAktif?.first == p.jobId) jobAktif = null
+            return
+        }
         val sukses = ArrayList<JSObject>(total)
         var gagal = 0
         try {
@@ -145,10 +155,27 @@ object JobRunner {
                 if (batal.get()) break
                 val hasil = try {
                     prosesSatu(ctx, p, uriStr, batal, indeks, total)
+                } catch (e: RuangSimpan.Penuh) {
+                    // Ruang habis di tengah jalan: hentikan seluruh job,
+                    // foto berikutnya pasti gagal dengan sebab yang sama.
+                    gagalSatu(
+                        ctx, p.jobId, "E_STORAGE_FULL",
+                        "Penyimpanan hampir penuh. Kosongkan ruang lalu coba lagi.",
+                    )
+                    if (jobAktif?.first == p.jobId) jobAktif = null
+                    return
                 } catch (e: OutOfMemoryError) {
                     Log.e(TAG, "Foto ${indeks + 1} kehabisan memori", e)
                     null
                 } catch (t: Throwable) {
+                    if (RuangSimpan.sebabRuangPenuh(t)) {
+                        gagalSatu(
+                            ctx, p.jobId, "E_STORAGE_FULL",
+                            "Penyimpanan hampir penuh. Kosongkan ruang lalu coba lagi.",
+                        )
+                        if (jobAktif?.first == p.jobId) jobAktif = null
+                        return
+                    }
                     Log.e(TAG, "Foto ${indeks + 1} gagal", t)
                     null
                 }
@@ -447,6 +474,7 @@ object JobRunner {
         val (judul, teks) = when (code) {
             "E_CANCELLED" -> "Proses dibatalkan" to "Foto tidak diubah."
             "E_OUT_OF_MEMORY" -> "Foto terlalu besar" to "Coba skala 2× atau foto lain."
+            "E_STORAGE_FULL" -> "Penyimpanan hampir penuh" to "Kosongkan ruang lalu coba lagi."
             else -> "Gagal memperbesar foto" to pesan
         }
         EnhancerService.selesai(ctx, judul, teks)
