@@ -38,7 +38,7 @@ Bukti:
 
 ## Fase 1 — MVP Foto
 
-**Status:** Sedang berjalan — semua fitur P0 terpasang dan teruji di HP; sisa 4 butir Definition of Done
+**Status:** Sedang berjalan — semua fitur P0 terpasang dan teruji di HP; sisa Definition of Done tinggal pengujian (diaudit ulang 18 Desember 2026)
 **Commit:** `a0bb737` (foto), `155b7f0` (riwayat, pengaturan, notifikasi), `04175c6` (batch, format, onboarding), `ee03c38` (tampilan), `55cc11d` (ikon)
 
 Yang sudah selesai dan teruji di perangkat:
@@ -211,25 +211,72 @@ pembuat semua ukuran: `assets/logo/buat-ikon.py`.
 | 1 | Semua FR P0 Fase 1 berjalan | Hampir | FR-01…FR-13 terpasang; yang belum diuji end-to-end: bagikan hasil (TC-12) |
 | 2 | Set uji 18.3 ≥ 98 % tanpa crash | Hampir | 11 dari 11 foto valid lulus, #10 (rusak) gagal terkode sesuai rancangan; #6 HEIC dan #11 wajah belum punya berkas uji |
 | 3 | TC-01…TC-12 lulus | Belum | Lulus: TC-02, TC-04, TC-05, TC-10, TC-11. Belum: TC-01 (mode pesawat), TC-03 (batal 50 %), TC-06 (dialog batas 4× 12 MP), TC-07 (matikan GPU — belum ada tombolnya), TC-08 (penyimpanan penuh), TC-09 (rotasi), TC-12 (bagikan) |
-| 4 | APK rilis bertanda tangan ≤ 60 MB | Belum | Baru APK debug; keystore belum dibuat |
-| 5 | `aapt dump permissions` tanpa `INTERNET` | Lulus | Manifest hasil build tidak memuat `INTERNET`; hanya `WRITE_EXTERNAL_STORAGE` (maxSdk 28), `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`, `WAKE_LOCK` |
-| 6 | Semua fitur jalan saat mode pesawat | Struktur lulus | Tidak ada izin jaringan sama sekali, jadi tidak ada jalur yang butuh internet; uji eksplisit masuk TC-01 |
+| 4 | APK rilis bertanda tangan ≤ 60 MB | Lulus | Rilis `v0.1.0` dan `v0.1.2` di GitHub, APK arm64 18,6 MB, kunci rilis di luar repo (`~/.arulume/`) |
+| 5 | `aapt dump permissions` tanpa `INTERNET` | Berubah (disengaja) | Sejak `v0.1.2` manifest memuat `INTERNET` + `REQUEST_INSTALL_PACKAGES` khusus cek/unduh pembaruan dari GitHub Releases (`Docs/AGENTS.md` aturan #1); proses foto/video tetap tanpa jaringan |
+| 6 | Semua fitur jalan saat mode pesawat | Struktur lulus | Proses foto/video tidak memakai jaringan; satu-satunya pemakaian internet adalah cek pembaruan. Uji eksplisit masuk TC-01 |
 | 7 | Hasil di `Pictures/Arulume`, foto asli utuh | Lulus | Galeri bertambah hanya setelah tombol Simpan; sumber hanya dibaca |
 | 8 | Uji visual A/B: peningkatan terlihat ≥ 80 % foto | Belum | Belum ada lembar penilaian; pemilik sudah melihat sebagian hasil |
 | 9 | Tidak ada kebocoran memori pada 20 proses | Lulus | 20/20 selesai, proses sama (tanpa restart), tidak ada entri log crash |
 | 10 | `THIRD_PARTY.md` + layar Tentang lengkap | Lulus | Versi ncnn, model, lisensi, maskot, dan logo tercatat |
 
-**Sisa Fase 1** (4 hal, semuanya pengujian dan rilis — bukan fitur baru):
+**Sisa Fase 1** (3 hal, semuanya pengujian — bukan fitur baru):
 
 1. Lembar TC-01…TC-12 dijalankan dan dicatat; tambah berkas uji #6 (HEIC) dan #11 (wajah).
 2. Uji di Android 13+ (dialog `POST_NOTIFICATIONS`) dan Android 14+ (`foregroundServiceType` ditegakkan).
-3. APK rilis bertanda tangan, dipasang di HP pemilik, ukuran dicek ≤ 60 MB.
-4. Uji rotasi layar saat proses, audit aksesibilitas dasar, dan penilaian visual A/B foto uji.
+3. Uji rotasi layar saat proses, audit aksesibilitas dasar, dan penilaian visual A/B foto uji.
 
 ---
 
 ## Fase 2 — Video
 
-**Status:** Belum dimulai
+**Status:** Sedang berjalan — pipeline, layanan, dan layar terpasang dan dirilis; uji mutu 2.3 belum tercatat
+**Commit:** `6e3cc20` (video HD + resume), dirilis sebagai `v0.1.0` · 31 Oktober 2026
 
-Rencana besar: MediaCodec (decode → enhance per frame → encode → mux), audio passthrough, foreground service + wake lock, UI video dengan estimasi waktu dan jeda/batal, simpan ke `Movies/Arulume`.
+Yang sudah selesai dan terpasang:
+
+- **Metadata klip** (`VideoProbe.info`, MediaExtractor): durasi, resolusi, fps, codec, rotasi, ada/tidak audio (FR-20).
+- **Pipeline** decode MediaCodec (YUV→Bitmap, rotasi diterapkan) → skala klasik + penajam 3×3
+  (`VideoJob.siapkanFrame`) → encode H.264 (`VideoEncoder`, format warna dipilih saat runtime) →
+  mux dengan audio asli (passthrough) dan PTS per frame. Bitrate dihitung otomatis dari ukuran keluaran.
+  Catatan jujur: ini **bukan** Real-ESRGAN per frame; mesin foto belum dipakai untuk video.
+- **Layar `/video`**: pilih klip, lihat metadata, target 720p (sisi panjang 1280, default) atau
+  1080p (1920), progres per frame (frame dari total frame), tombol Jeda/Lanjut, simpan manual
+  ke `Movies/Arulume` lewat MediaStore (`VideoSaver`). Beranda menampilkan kartu pintasan
+  bila ada video yang sedang diproses atau terhenti.
+- **Layanan latar**: `VideoRunner` berjalan di `EnhancerService` foreground `dataSync` +
+  `PARTIAL_WAKE_LOCK`, dengan notifikasi progres (FR-23).
+- **Resume setelah terputus** (semula butir Fase 3, sudah terpasang): hasil ditulis per segmen
+  2–3 detik dengan checkpoint `filesDir/video-job.json` (`VideoState`), segmen disambung ulang
+  tanpa re-encode (`VideoGabung`), decode dilanjutkan dari sync frame terakhir
+  (`FrameStream.lompatKe`), dan layanan `START_STICKY` melanjutkan job saat proses hidup lagi.
+  Jeda menyimpan segmen; belum ada tombol membuang pekerjaan dari UI.
+
+Perbaikan yang lahir dari pengerjaan ini (tercatat di `CHANGELOG.md` `0.1.0`):
+
+- Berkas hasil rusak bila proses berhenti di tengah (MP4 baru menulis `moov` saat ditutup)
+  → dijawab dengan penulisan per segmen + checkpoint di atas.
+- Warna hasil gelap/oversaturasi → pemilihan format warna runtime, kernel penajam berbobot
+  total 1, dan penggabungan UV hanya bila kedua plane 2×2.
+
+Belum selesai / belum tercatat (daftar lengkap di `TASKS.md` 2.1–2.3):
+
+- Real-ESRGAN per frame dan keputusan model dari uji flicker (FR-21).
+- Estimasi sisa waktu, tombol buang pekerjaan, pemantauan termal/baterai (FR-24),
+  cek ruang kosong sebelum mulai (FR-26), codec HEVC, batas durasi 60 detik,
+  pratinjau sebelum/sesudah video (FR-27).
+- Uji mutu: klip 5/10/30/60 detik (audio sinkron, fps/rasio/rotasi), layar mati saat proses,
+  uji termal beruntun, dan pengukuran fps efektif/memori puncak/suhu.
+
+---
+
+## Pembaruan dari dalam aplikasi
+
+**Status:** Selesai · 31 Oktober 2026
+**Commit:** `e619289`, dirilis sebagai `v0.1.2` (versionCode 4)
+
+- Pengaturan → Pembaruan: cek rilis terbaru GitHub lewat API resmi, unduh APK ke cache
+  dengan progres, lalu buka pemasang lewat FileProvider (`Pembaruan.kt`,
+  `cekUpdate`/`unduhUpdate`/`pasangUpdate` di plugin). Tautan browser jadi cadangan.
+- Ini satu-satunya pemakaian jaringan aplikasi, sesuai `Docs/AGENTS.md` aturan #1;
+  manifest menambah `INTERNET` dan `REQUEST_INSTALL_PACKAGES` khusus untuk ini.
+  Proses foto dan video tetap sepenuhnya offline.

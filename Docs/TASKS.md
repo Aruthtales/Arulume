@@ -6,6 +6,9 @@ Arsip hasil per fase (apa yang sudah benar-benar selesai + bukti uji): [`fase_do
 
 Legenda: `[ ]` belum · `[x]` selesai · **P0** wajib · **P1** sebaiknya · **P2** opsional.
 
+Audit terakhir: 18 Desember 2026, dicocokkan dengan kode `main` (`e619289`) dan rilis GitHub.
+Centang berarti terpasang di kode/rilis; bukti uji perangkat tetap dicatat terpisah di butir mutu.
+
 ---
 
 ## Fase 0: Spike teknis
@@ -113,7 +116,7 @@ Tujuan: membuktikan jalur teknis dan mengukur performa di HP sendiri.
 - [x] Ikon aplikasi (adaptive + monokrom + 5 densitas PNG) dan splash
 - [x] `allowBackup="false"`, deklarasi Vulkan opsional
 - [x] Lengkapi `THIRD_PARTY.md` dan layar "Tentang & lisensi" (di Pengaturan)
-- [ ] Build rilis bertanda tangan (lihat `BUILD.md`), ukuran ≤ 60 MB
+- [x] Build rilis bertanda tangan (lihat `BUILD.md`), ukuran ≤ 60 MB — rilis `v0.1.0` dan `v0.1.2` di GitHub, APK arm64 18,6 MB, kunci rilis di luar repo (`~/.arulume/`)
 
 **Kriteria keluar Fase 1:** seluruh Definition of Done Fase 1 (PRD bagian 22) terpenuhi.
 
@@ -121,34 +124,39 @@ Tujuan: membuktikan jalur teknis dan mengukur performa di HP sendiri.
 
 ## Fase 2: Video
 
-Urutan kerja: buktikan pipeline-nya dulu di klip 5 detik (2.1), baru bangun layanan dan layarnya (2.2),
-terakhir kejar mutu (2.3). Jangan menyentuh UI sebelum satu klip pendek keluar utuh dengan audio yang masih sinkron —
-kalau pipeline belum jalan, layar apa pun cuma menampilkan progres yang tidak pernah selesai.
+Status per audit 18 Desember 2026: pipeline, layanan, dan layar video sudah terpasang dan dirilis
+(`v0.1.0`, 31 Oktober 2026), tetapi sebagian besar uji mutu 2.3 belum tercatat. Urutan awalnya tetap:
+buktikan pipeline di klip pendek (2.1), baru layanan dan layar (2.2), terakhir mutu (2.3).
 
 ### 2.1 Pipeline (P0) — buktikan dulu
-- [ ] Baca metadata klip lewat `MediaExtractor`: durasi, resolusi, fps, codec, rotasi, ada/tidak audio (FR-20)
-- [ ] Decode satu klip 5 detik jadi frame RGB (`MediaCodec` + YUV→RGB), catat waktu per frame
-- [ ] Jalankan satu frame lewat mesin foto yang sudah ada, catat waktu enhance per frame
-- [ ] Encode + mux **tanpa** enhance (decode → encode langsung) → pastikan PTS benar dan audio passthrough utuh
-- [ ] Sambungkan decode → enhance → encode → mux untuk klip 5 detik; hasil bisa diputar di galeri
-- [ ] Ukur fps efektif, memori puncak, dan suhu; tentukan batas durasi & resolusi default (sisi panjang 1280 px)
-- [ ] Putuskan model dan kekuatan restorasi dari uji flicker klip 5 detik (FR-21)
+- [x] Baca metadata klip lewat `MediaExtractor`: durasi, resolusi, fps, codec, rotasi, ada/tidak audio (FR-20) — `VideoProbe.info`
+- [x] Decode klip jadi frame (`MediaCodec` + YUV→Bitmap) — `VideoProbe.FrameStream`, waktu konversi dicatat di kode (`konversiMs`); catatan uji klip 5 detik tersendiri belum ada, masuk 2.3
+- [ ] Jalankan satu frame lewat mesin foto (Real-ESRGAN) yang sudah ada, catat waktu enhance per frame — belum; yang terpasang skala klasik + penajam 3×3 (`VideoJob.siapkanFrame`), bukan model per frame
+- [ ] Encode + mux **tanpa** enhance sebagai uji tersendiri (decode → encode langsung) → pastikan PTS benar dan audio passthrough utuh — belum tercatat; pipeline akhir di bawah sudah memakai PTS + audio asli
+- [x] Sambungkan decode → skala/penajam → encode H.264 → mux audio asli; hasil disimpan ke galeri — terpasang dan dirilis di `v0.1.0`
+- [ ] Ukur fps efektif, memori puncak, dan suhu — belum tercatat. Resolusi default sudah sisi panjang 1280 px (720p, pilihan 1080p/1920 px); batas durasi belum ada
+- [ ] Putuskan model dan kekuatan restorasi dari uji flicker klip 5 detik (FR-21) — belum; sementara memakai skala klasik + penajam 3×3
 
 ### 2.2 Layanan dan UI (P0)
-- [ ] `VideoJobRunner` + foreground service `dataSync` + `PARTIAL_WAKE_LOCK` + notifikasi progres (FR-23)
-- [ ] Progres per frame + estimasi sisa waktu; tombol Jeda/Lanjut; batal menghapus file sementara (FR-25)
-- [ ] Pemantauan termal API 29+ (jeda otomatis, `E_THERMAL_ABORT` bila perlu) + peringatan baterai < 30 % (FR-24)
+- [x] `VideoRunner` + foreground service `dataSync` (`EnhancerService.mulaiVideo`) + `PARTIAL_WAKE_LOCK` + notifikasi progres (FR-23)
+- [x] Progres per frame (frame dari total frame) + tombol Jeda/Lanjut (FR-25)
+- [ ] Estimasi sisa waktu proses video (FR-25)
+- [ ] Tombol batal/buang pekerjaan yang menghapus segmen sementara (FR-25) — sekarang Jeda menyimpan segmen untuk dilanjutkan, belum ada cara membuangnya dari UI
+- [ ] Pemantauan termal API 29+ (jeda otomatis, `E_THERMAL_ABORT` bila perlu) + peringatan baterai < 30 % (FR-24) — `E_THERMAL_ABORT` baru konstanta error, pemantauannya belum terpasang
 - [ ] Cek ruang kosong sebelum mulai (perkiraan ukuran keluaran + margin) (FR-26)
-- [ ] Simpan ke `Movies/Arulume` lewat MediaStore (FR-26)
-- [ ] Layar pilih video + pengaturan video (skala 2×, H.264/HEVC, bitrate otomatis, batas durasi 60 detik) sesuai `design.md` (FR-21)
+- [x] Simpan ke `Movies/Arulume` lewat MediaStore (FR-26) — `VideoSaver`, manual dari layar hasil
+- [x] Layar pilih video + pengaturan target 720p/1080p dan bitrate otomatis (FR-21) — `/video`
+- [ ] Pilihan codec HEVC dan batas durasi 60 detik (FR-21) — sekarang H.264 saja, tanpa batas durasi
 - [ ] Pratinjau hasil sebelum/sesudah (P1) (FR-27)
-- [ ] Perbarui izin manifest bila perlu dan `THIRD_PARTY.md`
+- [x] Perbarui izin manifest — `INTERNET` + `REQUEST_INSTALL_PACKAGES` khusus cek/unduh pembaruan dari GitHub Releases (`Docs/AGENTS.md` aturan #1), bukan untuk proses foto/video
+- [ ] Catat jalur video (codec bawaan Android) dan pembaruan di `THIRD_PARTY.md`
 
 ### 2.3 Mutu (P0)
 - [ ] Uji klip 5, 10, 30, 60 detik: audio utuh & sinkron, fps/rasio/rotasi benar
 - [ ] Layar mati saat proses → job tetap selesai; batal bersih tanpa file parsial
 - [ ] Uji termal: beberapa klip 60 detik berturut-turut tanpa crash dan tanpa file rusak
 - [ ] Evaluasi flicker dan catat keputusan model di `fase_done.md`
+- [x] Tulis hasil Fase 2 di `fase_done.md` — ditulis 18 Desember 2026 dari audit kode/rilis; statusnya "sedang berjalan", uji mutu 2.3 tetap terbuka
 
 **Kriteria keluar Fase 2:** Definition of Done Fase 2 (PRD bagian 22).
 
@@ -159,9 +167,13 @@ kalau pipeline belum jalan, layar apa pun cuma menampilkan progres yang tidak pe
 - [ ] Restorasi wajah (deteksi wajah + GFPGAN atau setara), model besar tidak dibundel
 - [ ] Interpolasi frame (RIFE ncnn)
 - [ ] Model tambahan (mis. anime)
-- [ ] Resume video setelah terputus
+- [x] Resume video setelah terputus — hasil ditulis per segmen 2–3 detik dengan checkpoint `filesDir/video-job.json` (`VideoState`), decode lanjut dari sync frame terakhir, layanan `START_STICKY` melanjutkan job (rilis `v0.1.0`)
 
 ---
+
+## Di luar fase (sudah terpasang)
+
+- [x] Pembaruan dari dalam aplikasi — Pengaturan → Pembaruan: cek rilis terbaru GitHub, unduh APK dengan progres, pasang lewat FileProvider (`Pembaruan.kt`, rilis `v0.1.2`); satu-satunya pemakaian jaringan, sesuai `Docs/AGENTS.md` aturan #1
 
 ## Tugas desain (paralel)
 
@@ -179,5 +191,6 @@ kalau pipeline belum jalan, layar apa pun cuma menampilkan progres yang tidak pe
 - [x] Samakan nama, ID aplikasi, dan path simpan di seluruh dokumen (`Arulume`, `id.aruthtale.arulume`, `Pictures/Arulume`) — 31 Okt 2026
 - [x] Konsolidasi token desain: `design.md` jadi sumber tunggal, `stitch/DESIGN.md` mengikuti
 - [x] Tambah `LICENSE` dan `.gitignore`
-- [ ] Perbarui PRD dengan hasil benchmark (angka NFR-P)
-- [ ] Isi `CHANGELOG.md` setiap rilis
+- [ ] Perbarui PRD dengan hasil benchmark (angka NFR-P) — NFR-P di PRD masih angka target awal, belum diganti hasil `benchmark-fase0.md`
+- [x] `CHANGELOG.md` terisi sampai rilis `0.1.0`
+- [ ] Lengkapi `CHANGELOG.md` untuk `0.1.2` (belum ada entrinya) dan setiap rilis berikutnya
